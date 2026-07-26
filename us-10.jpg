@@ -1,0 +1,25 @@
+import { useEffect, useState } from "react";
+
+export function useResponsiveScene() {
+  const [isMobile, setIsMobile] = useState(
+    typeof window !== "undefined" ? window.innerWidth < 768 : false
+  );
+  const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", onResize);
+
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(mq.matches);
+    const onChange = (e) => setReducedMotion(e.matches);
+    mq.addEventListener?.("change", onChange);
+
+    return () => {
+      window.removeEventListener("resize", onResize);
+      mq.removeEventListener?.("change", onChange);
+    };
+  }, []);
+
+  return { isMobile, reducedMotion };
+}

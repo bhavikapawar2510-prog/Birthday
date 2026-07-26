@@ -1,0 +1,47 @@
+import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import OpeningScreen from "./components/OpeningScreen";
+import DoorScene from "./components/DoorScene";
+import MemoryGarden from "./components/MemoryGarden";
+import MemoryTimeline from "./components/MemoryTimeline";
+import PolaroidWall from "./components/PolaroidWall";
+import BirthdayLetter from "./components/BirthdayLetter";
+import NightSky from "./components/NightSky";
+import FinalScene from "./components/FinalScene";
+import AudioToggle from "./components/AudioToggle";
+
+export default function App() {
+  const [introDismissed, setIntroDismissed] = useState(false);
+  const [doorOpened, setDoorOpened] = useState(false);
+
+  return (
+    <div className="relative w-full bg-night">
+      <AnimatePresence>
+        {!introDismissed && (
+          <OpeningScreen onContinue={() => setIntroDismissed(true)} />
+        )}
+      </AnimatePresence>
+
+      {introDismissed && !doorOpened && (
+        <DoorScene onOpen={() => setDoorOpened(true)} />
+      )}
+
+      {introDismissed && doorOpened && (
+        <motion.main
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 1.4 }}
+        >
+          <MemoryGarden />
+          <MemoryTimeline />
+          <PolaroidWall />
+          <BirthdayLetter />
+          <NightSky />
+          <FinalScene />
+        </motion.main>
+      )}
+
+      {introDismissed && <AudioToggle startSignal={introDismissed} />}
+    </div>
+  );
+}

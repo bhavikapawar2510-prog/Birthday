@@ -1,0 +1,137 @@
+import { useRef, useState } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { Sparkles, Float } from "@react-three/drei";
+import { motion } from "framer-motion";
+import { useResponsiveScene } from "../hooks/useResponsiveScene";
+
+function DoorPanel({ side, opening }) {
+  const pivot = useRef();
+  const target = side === "left" ? -2.5 : 2.5;
+
+  useFrame((_, delta) => {
+    if (!pivot.current) return;
+    const goal = opening ? target : 0;
+    pivot.current.rotation.y +=
+      (goal - pivot.current.rotation.y) * Math.min(1, delta * 1.6);
+  });
+
+  const hingeX = side === "left" ? -0.75 : 0.75;
+  const panelOffset = side === "left" ? 0.75 : -0.75;
+
+  return (
+    <group ref={pivot} position={[hingeX, 0, 0]}>
+      <mesh position={[panelOffset, 0, 0]} castShadow receiveShadow>
+        <boxGeometry args={[1.5, 3, 0.12]} />
+        <meshStandardMaterial color="#7a5240" roughness={0.6} metalness={0.1} />
+      </mesh>
+      {/* door panel inset detail */}
+      <mesh position={[panelOffset, 0, 0.07]}>
+        <boxGeometry args={[1.1, 2.4, 0.02]} />
+        <meshStandardMaterial color="#8f6a52" roughness={0.7} />
+      </mesh>
+      {/* handle */}
+      <mesh
+        position={[
+          side === "left" ? panelOffset + 0.55 : panelOffset - 0.55,
+          0,
+          0.12,
+        ]}
+      >
+        <sphereGeometry args={[0.06, 16, 16]} />
+        <meshStandardMaterial color="#C9A063" metalness={0.8} roughness={0.25} />
+      </mesh>
+    </group>
+  );
+}
+
+function DoorFrame() {
+  return (
+    <group>
+      <mesh position={[0, 1.62, -0.05]}>
+        <boxGeometry args={[3.3, 0.24, 0.2]} />
+        <meshStandardMaterial color="#5c3d2e" />
+      </mesh>
+      <mesh position={[-1.65, 0, -0.05]}>
+        <boxGeometry args={[0.24, 3.5, 0.2]} />
+        <meshStandardMaterial color="#5c3d2e" />
+      </mesh>
+      <mesh position={[1.65, 0, -0.05]}>
+        <boxGeometry args={[0.24, 3.5, 0.2]} />
+        <meshStandardMaterial color="#5c3d2e" />
+      </mesh>
+    </group>
+  );
+}
+
+function Scene({ opening }) {
+  return (
+    <>
+      <ambientLight intensity={0.75} color="#f4e3c9" />
+      <pointLight position={[0, 1.5, 3]} intensity={1.4} color="#f6e3b4" />
+      <pointLight position={[-3, 2, -2]} intensity={0.6} color="#e39aa0" />
+      <pointLight position={[2, -1, 2]} intensity={0.5} color="#fbf3e7" />
+
+      <Float speed={1.2} floatIntensity={0.3} rotationIntensity={0}>
+        <group position={[0, -0.2, 0]}>
+          <DoorFrame />
+          <DoorPanel side="left" opening={opening} />
+          <DoorPanel side="right" opening={opening} />
+        </group>
+      </Float>
+
+      <Sparkles count={60} scale={[6, 4, 4]} size={2} speed={0.3} color="#F6E3B4" opacity={0.6} />
+
+      <mesh position={[0, -1.85, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[12, 12]} />
+        <meshStandardMaterial color="#241B2F" />
+      </mesh>
+    </>
+  );
+}
+
+export default function DoorScene({ onOpen }) {
+  const [opening, setOpening] = useState(false);
+  const { isMobile } = useResponsiveScene();
+
+  const handleClick = () => {
+    if (opening) return;
+    setOpening(true);
+    setTimeout(() => onOpen(), 1700);
+  };
+
+  return (
+    <div className="fixed inset-0 z-40 bg-duskGlow flex flex-col items-center justify-center">
+      <div className="w-full h-[70vh] sm:h-[75vh]">
+        <Canvas
+          shadows
+          dpr={[1, isMobile ? 1.3 : 2]}
+          camera={{ position: [0, 0.4, 6], fov: 45 }}
+        >
+          <Scene opening={opening} />
+        </Canvas>
+      </div>
+
+      <button
+        onClick={handleClick}
+        aria-label="Open the door"
+        className="absolute inset-0 cursor-pointer"
+        style={{ background: "transparent" }}
+      />
+
+      <motion.p
+        className="relative font-display italic text-lg sm:text-xl text-cream/80 -mt-6 sm:-mt-10 pointer-events-none"
+        animate={{ opacity: opening ? 0 : [0.5, 1, 0.5] }}
+        transition={{ duration: 2.6, repeat: opening ? 0 : Infinity }}
+      >
+        Open when you're ready.
+      </motion.p>
+
+      <motion.div
+        className="fixed inset-0 bg-candle pointer-events-none"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: opening ? [0, 0.9, 0] : 0 }}
+        transition={{ duration: 1.6, times: [0, 0.7, 1] }}
+      />
+    </div>
+  );
+}
